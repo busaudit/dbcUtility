@@ -82,6 +82,16 @@ class DiffResult:
         return [index for index, row in enumerate(self.rows) if row.is_changed]
 
 
+# cantools before 45.2 only marks messages as CAN FD if the database has this bus type.
+_CAN_FD_BUS_DBC = """\
+VERSION ""
+BU_:
+BA_DEF_ "BusType" STRING ;
+BA_DEF_DEF_ "BusType" "CAN";
+BA_ "BusType" "CAN FD";
+"""
+
+
 def build_dbc_string(data: Dict[str, Any]) -> str:
     """Convert an editor-format data dict to a DBC text string via cantools.
 
@@ -90,12 +100,17 @@ def build_dbc_string(data: Dict[str, Any]) -> str:
     :param data: Editor-format DBC data dict.
     :return: DBC text string or error message.
     """
-    db = cantools.database.Database(sort_signals=None)
     try:
-        db.messages.extend(validate_dbc_data(data))
+        messages = validate_dbc_data(data)
     except ValueError as exc:
         logger.error("Failed to build DBC string: %s", exc)
         return f"Failed to build DBC string: {exc}"
+
+    if any(message.is_fd for message in messages):
+        db = cantools.database.load_string(_CAN_FD_BUS_DBC, database_format="dbc", sort_signals=None)
+    else:
+        db = cantools.database.Database(sort_signals=None)
+    db.messages.extend(messages)
 
     return db.as_dbc_string()
 

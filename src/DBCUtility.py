@@ -213,6 +213,7 @@ class DBCProcessor:
                 "senders": [str(s) for s in msg.senders],
                 "frame_id": msg.frame_id,
                 "length": msg.length,  # Message length in bytes
+                "is_fd": msg.is_fd,
                 "signal_groups": signal_groups,  # List of (group_name, [signal_names]) tuples
                 "signals": []
             }
@@ -867,6 +868,7 @@ class ConverterWindow(QtWidgets.QWidget):
             self._tree_add_row(msg_props_item, "Length", f"{msg_data.get('length', 'N/A')} bytes", "int")
             self._tree_add_row(msg_props_item, "Frame ID", f"{hex(frame_id)} (decimal: {frame_id})", "int")
             self._tree_add_row(msg_props_item, "Frame Type", frame_type, "str")
+            self._tree_add_row(msg_props_item, "Bus Type", "CAN FD" if msg_data.get("is_fd") else "CAN", "str")
 
             # Senders
             senders = msg_data.get("senders") or []
